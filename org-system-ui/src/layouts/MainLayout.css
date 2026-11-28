@@ -1,0 +1,122 @@
+.portal-layout {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.portal-sidebar > .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.portal-sidebar-brand,
+.portal-sidebar-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #281529;
+}
+
+.portal-sidebar-brand {
+  min-height: 54px;
+  padding: 8px;
+  border-block-end: 1px solid #ffffff1c;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.portal-sidebar-toggle {
+  min-height: 46px;
+  gap: 9px;
+  border: 0;
+  border-block-start: 1px solid #ffffff1c;
+  cursor: pointer;
+}
+
+.portal-sidebar-toggle img {
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.portal-sidebar-toggle:hover,
+.portal-sidebar-toggle:focus-visible {
+  background: #48203f;
+}
+
+.portal-sidebar-toggle:focus-visible {
+  outline: 2px solid #edb6dd;
+  outline-offset: -3px;
+}
+
+.portal-sidebar-navigation {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #745065 #001529;
+  overscroll-behavior-y: contain;
+  background: #001529;
+}
+
+/* Keep the main list and each expanded row compact without truncating labels. */
+.portal-sidebar-menu.ant-menu :is(.ant-menu-item, .ant-menu-submenu-title) {
+  height: auto;
+  min-height: 30px;
+  margin-block: 1px;
+  line-height: 1.4;
+}
+
+.portal-sidebar-menu.ant-menu-inline :is(.ant-menu-item, .ant-menu-submenu-title) {
+  display: flex;
+  align-items: center;
+  padding-block: 5px;
+  font-size: 13px;
+}
+
+.portal-sidebar-menu.ant-menu-inline .ant-menu-submenu-title {
+  padding-inline-end: 28px;
+}
+
+.portal-sidebar-menu.ant-menu-inline .ant-menu-title-content {
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+.portal-sidebar-menu.ant-menu-inline .ant-menu-item-icon {
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.portal-sidebar-menu.ant-menu-inline .portal-performance-menu > .ant-menu-sub {
+  padding-block: 2px;
+  background: #0c1d31;
+}
+
+.portal-sidebar-menu.ant-menu-inline .portal-performance-section > .ant-menu-sub {
+  background: transparent;
+}
+
+.portal-sidebar-menu.ant-menu-inline .portal-performance-section > .ant-menu-submenu-title {
+  font-weight: 700;
+}
+
+.portal-sidebar-menu.ant-menu-inline .portal-performance-section.ant-menu-submenu-selected > .ant-menu-submenu-title {
+  background: #73275c38;
+  box-shadow: inset -2px 0 #bd5ea4;
+  color: #f5deef;
+}
+
+.portal-performance-popup > .ant-menu {
+  max-height: 70vh;
+  max-height: 70dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}

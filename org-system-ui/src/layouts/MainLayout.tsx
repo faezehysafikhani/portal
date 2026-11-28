@@ -9,13 +9,15 @@ import {
   InboxOutlined, EditOutlined, BookOutlined,
   SwapOutlined,
   FileTextOutlined, SendOutlined, LeftOutlined, RightOutlined, WarningOutlined, TrophyOutlined, CalendarOutlined,
-  AuditOutlined, ApartmentOutlined,
+  AuditOutlined, ApartmentOutlined, TeamOutlined,
 } from '@ant-design/icons'
 import NotificationDropdown from '../components/NotificationDropdown'
 import ReleaseNotesModal from '../components/ReleaseNotesModal'
 import { apiFetch } from '../utils/api'
+import './MainLayout.css'
 
 const { Header, Sider, Content } = Layout
+const performanceMenuKey = 'performance-group'
 
 export default function MainLayout() {
   const [navCollapsed, setNavCollapsed] = useState(false)
@@ -59,9 +61,54 @@ export default function MainLayout() {
     return ()=>controller.abort()
   },[user.id,isAdmin])
   const allowed = (code: string) => isAdmin || serverPermissions.includes(code)
-  const routeMenuGroup=location.pathname.startsWith('/ptms')?'tasks-group':location.pathname.startsWith('/performance')?'performance-group':location.pathname.startsWith('/letters')?'letters-group':location.pathname.startsWith('/forms')?'forms-group':null
-  const [menuOpenState,setMenuOpenState]=useState<{ pathname: string; keys: string[] }>(()=>({ pathname: location.pathname, keys: routeMenuGroup?[routeMenuGroup]:[] }))
-  const openMenuKeys = menuOpenState.pathname === location.pathname ? menuOpenState.keys : routeMenuGroup ? [routeMenuGroup] : []
+  const pathname = location.pathname.replace(/\/+$/, '') || '/'
+  const performanceSections = [
+    { key: 'performance-personal', icon: <UserOutlined />, label: 'عملکرد شخصی', children: [
+      { key: '/performance/me', icon: <DashboardOutlined />, label: 'عملکرد من' },
+      { key: '/performance/tasks', icon: <UnorderedListOutlined />, label: 'وظایف من' },
+      { key: '/performance/reports', icon: <CalendarOutlined />, label: 'گزارش‌های من' },
+    ] },
+    { key: 'performance-staff', icon: <TeamOutlined />, label: 'مدیریت کارکنان', children: [
+      ...(isAdmin || canAssignPerformance ? [{ key: '/performance/assignments', icon: <CheckSquareOutlined />, label: 'واگذاری وظایف' }] : []),
+      ...(canReviewPerformance ? [
+        { key: '/performance/review', icon: <AuditOutlined />, label: 'تأیید گزارش‌ها' },
+        { key: '/performance/team', icon: <BarChartOutlined />, label: 'عملکرد کارکنان' },
+      ] : []),
+      ...(canEvaluatePerformance ? [{ key: '/performance/evaluations', icon: <CalendarOutlined />, label: 'ارزیابی دوره‌ای' }] : []),
+    ] },
+    { key: 'performance-organization', icon: <ApartmentOutlined />, label: 'مدیریت سازمان', children: [
+      ...(canViewEvaluationReports ? [{ key: '/performance/management-reports', icon: <FileTextOutlined />, label: 'گزارش‌های مدیریتی' }] : []),
+      ...(canConfigurePerformance ? [{ key: '/performance/settings', icon: <SettingOutlined />, label: 'تنظیمات ارزیابی' }] : []),
+    ] },
+  ].filter(section => section.children.length > 0)
+  const sectionKeys = new Set(performanceSections.map(section => section.key))
+  const activePerformanceSection = performanceSections.find(section => section.children.some(item => item.key === pathname))
+  const defaultPerformanceSection = activePerformanceSection?.key ?? 'performance-personal'
+  const routeMenuGroup = pathname.startsWith('/ptms') ? 'tasks-group'
+    : pathname.startsWith('/performance/') ? performanceMenuKey
+    : pathname.startsWith('/letters') ? 'letters-group'
+    : pathname.startsWith('/forms') ? 'forms-group' : null
+  const menuContext = JSON.stringify([pathname, activePerformanceSection?.key, collapsed])
+  const [menuOpenState, setMenuOpenState] = useState<{ context: string; keys: string[] }>()
+  const defaultOpenKeys = collapsed || !routeMenuGroup ? []
+    : routeMenuGroup === performanceMenuKey ? [performanceMenuKey, defaultPerformanceSection] : [routeMenuGroup]
+  const openMenuKeys = menuOpenState?.context === menuContext ? menuOpenState.keys : defaultOpenKeys
+
+  function changeOpenMenus(keys: string[]) {
+    const root = keys.filter(key => !sectionKeys.has(key)).at(-1)
+    const sections = keys.filter(key => sectionKeys.has(key))
+    if (root === performanceMenuKey && !collapsed && !openMenuKeys.includes(root) && !sections.length) {
+      sections.push(defaultPerformanceSection)
+    }
+    setMenuOpenState({ context: menuContext, keys: root ? [root, ...(root === performanceMenuKey ? sections : [])] : [] })
+  }
+
+  function toggleSidebar() {
+    const nextCollapsed = !collapsed
+    setMenuOpenState(undefined)
+    if (narrowChart) setChartNavExpanded(!nextCollapsed)
+    else setNavCollapsed(nextCollapsed)
+  }
   const settingsLanding=allowed('company.view')?'/settings/company':allowed('users.view')?'/settings/users':'/settings'
 
   const menuItems = [
@@ -90,17 +137,12 @@ export default function MainLayout() {
         { key: '/ptms/documents', icon: <FileTextOutlined />, label: 'مستندات' },
       ]
     }] : []),
-    {key:'performance-group',icon:<TrophyOutlined/>,label:'ارزیابی عملکرد',children:[
-      {key:'/performance/me',icon:<DashboardOutlined/>,label:'عملکرد من'},
-      {key:'/performance/tasks',icon:<UnorderedListOutlined/>,label:'وظایف من'},
-      ...(isAdmin || canAssignPerformance ? [{key:'/performance/assignments',icon:<CheckSquareOutlined/>,label:'واگذاری و پیگیری وظایف'}] : []),
-      {key:'/performance/reports',icon:<CalendarOutlined/>,label:'گزارش‌های من'},
-      ...(canReviewPerformance ? [{key:'/performance/review',icon:<AuditOutlined/>,label:'کارتابل تأیید گزارش‌های روزانه'},
-        {key:'/performance/team',icon:<BarChartOutlined/>,label:'عملکرد کارکنان'}] : []),
-      ...(canEvaluatePerformance ? [{key:'/performance/evaluations',icon:<AuditOutlined/>,label:'ارزیابی دوره‌ای کارکنان'}] : []),
-      ...(canViewEvaluationReports ? [{key:'/performance/management-reports',icon:<FileTextOutlined/>,label:'گزارش‌های مدیریتی و سازمانی'}] : []),
-      ...(canConfigurePerformance ? [{key:'/performance/settings',icon:<SettingOutlined/>,label:'تنظیمات ارزیابی عملکرد'}] : []),
-    ]},
+    { key: performanceMenuKey, icon: <TrophyOutlined />, label: 'ارزیابی عملکرد',
+      className: 'portal-performance-menu', popupClassName: 'portal-performance-popup',
+      children: performanceSections.map(section => ({
+        ...section, className: 'portal-performance-section', popupClassName: 'portal-performance-popup',
+      })),
+    },
     ...(allowed('tickets.view') ? [{ key: '/tickets', icon: <CustomerServiceOutlined />, label: 'تیکت‌ها' }] : []),
     ...(allowed('contacts.view') ? [{ key: '/contacts', icon: <ContactsOutlined />, label: 'مخاطبین' }] : []),
     ...(allowed('sms.view') ? [{ key: '/sms', icon: <MessageOutlined />, label: 'پیامک' }] : []),
@@ -156,15 +198,15 @@ export default function MainLayout() {
       '/ptms/documents': 'مستندات پروژه',
       '/performance/me': 'عملکرد من',
       '/performance/tasks': 'وظایف من',
-      '/performance/assignments': 'واگذاری و پیگیری وظایف',
+      '/performance/assignments': 'واگذاری وظایف',
       '/performance/reports': 'گزارش‌های من',
-      '/performance/review': 'کارتابل تأیید گزارش‌های روزانه',
+      '/performance/review': 'تأیید گزارش‌ها',
       '/performance/team': 'عملکرد کارکنان',
-      '/performance/evaluations': 'ارزیابی دوره‌ای کارکنان',
-      '/performance/management-reports': 'گزارش‌های مدیریتی و سازمانی',
-      '/performance/settings': 'تنظیمات ارزیابی عملکرد',
+      '/performance/evaluations': 'ارزیابی دوره‌ای',
+      '/performance/management-reports': 'گزارش‌های مدیریتی',
+      '/performance/settings': 'تنظیمات ارزیابی',
     }
-    return titles[location.pathname] || 'سامانه سازمانی'
+    return titles[pathname] || 'سامانه سازمانی'
   }
 
   const logout = () => {
@@ -177,41 +219,40 @@ export default function MainLayout() {
   }
 
   return (
-    <Layout style={{ height: '100vh', overflow: 'hidden' }}>
+    <Layout className="portal-layout">
       <ReleaseNotesModal user={user} />
       <Sider
-        collapsible
+        className="portal-sidebar"
         collapsed={collapsed}
-        onCollapse={value=>narrowChart?setChartNavExpanded(!value):setNavCollapsed(value)}
         collapsedWidth={narrowChart?58:80}
-        trigger={<div style={{height:48,display:'flex',alignItems:'center',justifyContent:'center',gap:collapsed?0:14}}><img src="/portal-mark.jpg" alt="نشان پرتال" style={{width:collapsed?31:38,height:31,objectFit:'contain',borderRadius:6}}/>{collapsed?<LeftOutlined/>:<RightOutlined/>}</div>}
-        style={{ background: '#001529', height: '100vh', overflow: 'hidden', position: 'relative' }}
+        trigger={null}
         width={230}
       >
-        <div style={{
-          height: 64, display: 'flex', alignItems: 'center',
-          justifyContent: 'center', color: 'white',
-          fontSize: collapsed ? 14 : 15, fontWeight: 700,
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
-          padding: '0 8px', textAlign: 'center'
-        }}>
-          <span style={{fontSize:collapsed?11:13,fontWeight:800,lineHeight:1.6}}>{collapsed?'پرتال':'پرتال مدیریت پروژه پارس'}</span>
+        <div className="portal-sidebar-brand">
+          {collapsed ? 'پرتال' : 'پرتال مدیریت پروژه پارس'}
         </div>
-        <Menu
-          theme="dark"
-          selectedKeys={[location.pathname.startsWith('/settings')?settingsLanding:location.pathname]}
-          openKeys={openMenuKeys}
-          onOpenChange={keys=>setMenuOpenState({ pathname: location.pathname, keys: keys.length?[String(keys[keys.length-1])]:[] })}
-          mode="inline"
-          style={{ maxHeight: 'calc(100vh - 112px)', overflowY: 'auto', overflowX: 'hidden', paddingBottom: 8 }}
-          items={menuItems}
-          onClick={({ key }) => {
-            if (!key.includes('group')) navigate(key)
-          }}
-        />
+        <nav id="portal-sidebar-navigation" className="portal-sidebar-navigation" aria-label="منوی پرتال">
+          <Menu
+            className="portal-sidebar-menu"
+            theme="dark"
+            selectedKeys={[pathname.startsWith('/settings') ? settingsLanding : pathname]}
+            openKeys={openMenuKeys}
+            onOpenChange={changeOpenMenus}
+            mode="inline"
+            inlineIndent={14}
+            items={menuItems}
+            onClick={({ key }) => navigate(key)}
+          />
+        </nav>
+        <button type="button" className="portal-sidebar-toggle" onClick={toggleSidebar}
+          aria-controls="portal-sidebar-navigation" aria-expanded={!collapsed}
+          aria-label={collapsed ? 'گسترش سایدبار' : 'جمع‌کردن سایدبار'}>
+          <img src="/portal-mark.jpg" alt="" width="31" height="28" />
+          {collapsed ? <LeftOutlined /> : <RightOutlined />}
+        </button>
       </Sider>
 
-      <Layout style={{ height: '100vh', minWidth: 0, overflow: 'hidden' }}>
+      <Layout style={{ height: '100%', minWidth: 0, overflow: 'hidden' }}>
         <Header style={{
           background: '#fff', padding: narrowChart?'0 12px':'0 24px',
           height: 54, lineHeight: '54px',
