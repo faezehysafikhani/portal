@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Descriptions, Input, Modal, Row, Select, Space, Statistic, Table, Tabs, Tag, message } from 'antd'
+import { Alert, Button, Card, Descriptions, Input, Modal, Select, Space, Table, Tabs, Tag, message } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import PersianDatePicker from '../../components/PersianDatePicker'
 import { apiFetch } from '../../utils/api'
 import { EvaluationQueue, TeamEvaluationOverview } from './PeriodicEvaluationPage'
 import { dateToJalali, formatJalaliDate, jalaliToDate } from '../../utils/jalali'
+import { PerformanceMetrics } from './PerformanceDashboardParts'
 
 const root='http://localhost:5043/api/v1/performance/insights'
 const fa=(n:number)=>n.toLocaleString('fa-IR')
@@ -82,7 +83,8 @@ async function download(url:string,label:string){
 }
 const variants=(rows:Person[],field:'department'|'position')=>[...new Set(rows.map(e=>e[field]).filter((value):value is string=>!!value))].sort().map(v=>({label:v,value:v}))
 const matches=(value:string,search:string)=>value.toLocaleLowerCase('fa').includes(search.trim().toLocaleLowerCase('fa'))
-const summary=(items:[string,string|number][])=> <Row gutter={[12,12]}>{items.map(([title,value])=><Col key={title} xs={12} md={8} lg={6}><Card size="small"><Statistic title={title} value={typeof value==='number'?fa(value):value}/></Card></Col>)}</Row>
+const summary=(items:[string,string|number][])=> <PerformanceMetrics columns={5}
+  items={items.map(([label,value])=>({label,value:typeof value==='number'?fa(value):value}))}/>
 
 export function ReportsReviewPanel({open,refresh}:{open:(id:string,decision?:'approve'|'return')=>void;refresh:number}){
   const [range,setRange]=useState(defaultRange),[employee,setEmployee]=useState<string>(),[department,setDepartment]=useState<string>()
@@ -97,11 +99,9 @@ export function ReportsReviewPanel({open,refresh}:{open:(id:string,decision?:'ap
   ]
   return <Space direction="vertical" size="middle" style={{width:'100%'}}>
     {error&&<Alert type="error" showIcon message={error}/>}
-    <Row gutter={[10,10]}>{cards.map(([title,key,n])=><Col key={key} xs={12} md={8} xl={4}>
-      <Button block type={filter===key?'primary':'default'} onClick={()=>setFilter(value=>value===key?undefined:key)} style={{height:'auto',padding:'9px'}}>
-        <Statistic title={title} value={fa(n)} loading={loading}/>
-      </Button>
-    </Col>)}</Row>
+    <PerformanceMetrics items={cards.map(([label,key,n])=>({
+      label,value:loading?'—':fa(n),active:filter===key,action:()=>setFilter(value=>value===key?undefined:key),
+    }))}/>
     <RangeBar value={range} onChange={setRange}/>
     <Space wrap>
       <Input.Search placeholder="جست‌وجوی نام کارمند" allowClear value={search} onChange={e=>setSearch(e.target.value)}/>

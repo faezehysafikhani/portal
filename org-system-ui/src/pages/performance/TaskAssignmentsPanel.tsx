@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Collapse, Descriptions, Empty, Form, Input, InputNumber, Modal, Progress, Row, Select, Space, Spin, Statistic, Table, Tag, Timeline, TimePicker, message } from 'antd'
+import { Alert, Button, Card, Col, Collapse, Descriptions, Empty, Form, Input, InputNumber, Modal, Progress, Row, Select, Space, Spin, Table, Tag, Timeline, TimePicker, message } from 'antd'
 import { DownloadOutlined, PlusOutlined } from '@ant-design/icons'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
 import PersianDatePicker from '../../components/PersianDatePicker'
 import { apiFetch } from '../../utils/api'
 import { dateToJalali, formatJalaliDate, jalaliToDate } from '../../utils/jalali'
-import { PerformanceFilePicker } from './PerformanceDashboardParts'
+import { PerformanceFilePicker, PerformanceMetrics } from './PerformanceDashboardParts'
 
 const API='http://localhost:5043/api/v1/performance/assignments'
 const phases: Record<string,[string,string]> = {new:['جدید','default'],active:['در حال انجام','blue'],blocked:['متوقف‌شده','red'],
@@ -216,13 +216,10 @@ export default function TaskAssignmentsPanel({manager=false}:{manager?:boolean})
       <Space direction="vertical" size="middle" style={{width:'100%'}}>
         {error&&<Alert type="error" showIcon message={error} action={<Button size="small" onClick={reload}>تلاش مجدد</Button>}/>}
         {noTeam&&<Alert showIcon type="info" message="کارمند فعالی به‌عنوان زیرمجموعه مستقیم شما تعریف نشده است."/>}
-        {manager&&<Row gutter={[12,12]}>
-          {stats.map(([label,key])=><Col key={key} xs={12} md={8} xl={4}>
-            <Button block type={preset===key?'primary':'default'} onClick={()=>setPreset(value=>value===key?undefined:key)} style={{height:'auto',padding:'10px'}}>
-              <Statistic title={<span style={{color:'inherit'}}>{label}</span>} value={fa(rows.filter(task=>focus(task,key)).length)} loading={loading}/>
-            </Button>
-          </Col>)}
-        </Row>}
+        {manager&&<PerformanceMetrics items={stats.map(([label,key])=>({
+          label,value:loading?'—':fa(rows.filter(task=>focus(task,key)).length),
+          active:preset===key,action:()=>setPreset(value=>value===key?undefined:key),
+        }))}/>}
         <Space wrap>
           <Input.Search allowClear value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی عنوان" style={{width:210}}/>
           {manager&&<Select allowClear showSearch optionFilterProp="label" placeholder="کارمند" value={employee} onChange={setEmployee} style={{width:170}}

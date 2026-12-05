@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, message } from 'antd'
+import { Alert, Button, Card, Input, Select, Space, Table, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import EvaluationDialog, { PlanCard } from './EvaluationDialog'
 import { displayDate, download, err, fa, faScore, labels, request } from './periodic-model'
 import type { Employee, Evaluation, Mine, Organization, Queue } from './periodic-model'
+import { PerformanceMetrics } from './PerformanceDashboardParts'
 
 function useLoad<T>(path:string,revision=0) {
   const [data,setData]=useState<T>(),[loading,setLoading]=useState(true),[error,setError]=useState('')
@@ -31,7 +32,7 @@ function columns(open:(id:string)=>void,showPerson=true,showState=true):ColumnsT
   ]
 }
 const staffOptions=(staff:Employee[])=>staff.map(p=>({value:p.id,label:p.name}))
-const countCard=(label:string,value:number|null)=><Col key={label} xs={12} lg={6}><Card size="small"><Statistic title={label} value={value==null?'—':fa(value)}/></Card></Col>
+const countMetric=(label:string,value:number|null)=>({label,value:value==null?'—':fa(value)})
 const colors=['#89186c','#1677ff','#389e0d','#d46b08','#722ed1']
 function ScoreTrend({results}:{results:Evaluation[]}){
   const published=results.filter(r=>r.published&&r.score!=null&&['published','closed'].includes(r.state))
@@ -112,8 +113,8 @@ export function TeamEvaluationOverview(){
   if(error)return <Alert type="error" showIcon message={error}/>
   if(!overview||!data.staff.length)return null
   return <Card title={'ارزیابی زیرمجموعه · '+overview.period} size="small">
-    <Row gutter={[12,12]}>{[countCard('کارکنان مشمول',data.staff.length),countCard('ارزیابی تکمیل‌شده',overview.completed),
-      countCard('ارزیابی تکمیل‌نشده',overview.outstanding),countCard('برنامه بهبود فعال',overview.activePlans)]}</Row>
+    <PerformanceMetrics items={[countMetric('کارکنان مشمول',data.staff.length),countMetric('ارزیابی تکمیل‌شده',overview.completed),
+      countMetric('ارزیابی تکمیل‌نشده',overview.outstanding),countMetric('برنامه بهبود فعال',overview.activePlans)]}/>
     {overview.groups.length>0&&<Table size="small" rowKey="id" pagination={false} dataSource={overview.groups} columns={[
       {title:'الگوی شغلی',dataIndex:'name'},{title:'تعداد ارزیابی',dataIndex:'count',render:fa},
       {title:'میانگین ارزیابی‌های هم‌الگو',dataIndex:'average',render:faScore},
@@ -216,8 +217,8 @@ export function OrganizationEvaluationReportsPage(){
         <Button disabled={loading} onClick={()=>printReport(data)}>چاپ و ذخیره PDF</Button></>}
     </Space>
     {data&&<>
-      <Row gutter={[12,12]}>{[countCard('نتایج منتشرشده',data.reports.length),countCard('کارکنان مشمول دوره',data.expected),
-        countCard('در انتظار ثبت یا انتشار',data.outstanding),countCard('برنامه بهبود فعال',data.activePlans)]}</Row>
+      <PerformanceMetrics items={[countMetric('نتایج منتشرشده',data.reports.length),countMetric('کارکنان مشمول دوره',data.expected),
+        countMetric('در انتظار ثبت یا انتشار',data.outstanding),countMetric('برنامه بهبود فعال',data.activePlans)]}/>
       <Table size="small" pagination={false} rowKey="unit" dataSource={[...byUnit].map(([unit,count])=>({unit,count}))}
         columns={[{title:'واحد سازمانی',dataIndex:'unit'},{title:'تعداد نتایج منتشرشده',dataIndex:'count',render:fa}]}/>
       <Table size="small" rowKey="key" dataSource={[...byTemplate].map(([key,value])=>({key,...value}))}

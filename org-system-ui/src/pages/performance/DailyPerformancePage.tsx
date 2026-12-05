@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, Card, Col, Collapse, Descriptions, Empty, Form, Input, InputNumber, Modal, Row, Select, Space, Spin, Table, Tabs, Tag, Timeline, TimePicker, message } from 'antd'
+import { Alert, Button, Card, Col, Collapse, Descriptions, Form, Input, InputNumber, Modal, Popover, Row, Select, Space, Spin, Table, Tabs, Tag, Timeline, TimePicker, message } from 'antd'
 import { AuditOutlined, CalendarOutlined, ClockCircleOutlined, DownloadOutlined, FileTextOutlined, LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -133,6 +133,7 @@ export default function DailyPerformancePage() {
   const [statusFilter,setStatusFilter] = useState<string>()
   const [reportFilter,setReportFilter] = useState<string>()
   const [monthOnly,setMonthOnly] = useState(false)
+  const [reportCalendarOpen,setReportCalendarOpen] = useState(false)
   const [form] = Form.useForm<ActivityFields>()
   const timeMode = Form.useWatch('timeMode',form)
   const intervals = Form.useWatch('intervals',form)
@@ -331,8 +332,9 @@ export default function DailyPerformancePage() {
   )
   const reportsTable = (data: Report[]) => (
     <Table size="small" rowKey="id" loading={loading} dataSource={data} scroll={{x:510}}
-      pagination={{pageSize:10,hideOnSinglePage:true}} locale={{emptyText:<Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description={reportFilter?'گزارشی با این وضعیت پیدا نشد':'گزارشی برای نمایش وجود ندارد'}/>}} columns={[
+      pagination={{pageSize:10,hideOnSinglePage:true}} locale={{emptyText:<div className="perf-report-empty">
+        <FileTextOutlined aria-hidden />{reportFilter?'گزارشی با این وضعیت پیدا نشد':'گزارش ارسالی در این بازه ثبت نشده است'}
+      </div>}} columns={[
       ...(isReview ? [{title:'کارمند',dataIndex:'employee_name',render:(value:string)=>value || '—'}] : []),
       {title:'تاریخ',dataIndex:'work_date',render:(value:string)=>formatJalaliDate(localDate(value)),sorter:(a,b)=>a.work_date.localeCompare(b.work_date)},
       {title:'وضعیت گزارش',dataIndex:'status',render:statusTag},
@@ -361,6 +363,7 @@ export default function DailyPerformancePage() {
     const adjacent = localDate(direction === -1 ? monthStart : monthEnd)
     adjacent.setDate(adjacent.getDate() + direction)
     setSelectedDate(workMonthDays(isoDate(adjacent))[0])
+    setMonthOnly(true)
   }
   const outputField=<Form.Item name="outcome" label="نتیجه یا خروجی کار" rules={[{required:policy?.requireOutcome&&activityState==='done',whitespace:policy?.requireOutcome&&activityState==='done'}]}>
     <Input.TextArea maxLength={2000}/>
@@ -432,56 +435,49 @@ export default function DailyPerformancePage() {
         navigate({search:params.toString()},{replace:true})
       }} items={[
         {key:'daily',label:'گزارش‌های روزانه',children:<div className="perf-report-layout">
-        <section className="perf-report-calendar" aria-labelledby="perf-report-calendar-title">
-          <div className="perf-report-calendar-header">
-            <div className="perf-report-calendar-title">
-              <CalendarOutlined aria-hidden />
-              <div><h3 id="perf-report-calendar-title">تقویم گزارش‌ها</h3>
-                <span aria-live="polite">{monthFormat.format(localDate(monthStart))}</span></div>
-            </div>
-            <Space size={4}>
+          <div className="perf-report-toolbar">
+            <div className="perf-month-navigation">
               <Button size="small" type="text" icon={<RightOutlined/>} aria-label="ماه قبل" onClick={()=>moveReportMonth(-1)}/>
-              <Button size="small" onClick={()=>setSelectedDate(options.today)}>امروز</Button>
+              <Popover trigger="click" placement="bottomRight" arrow={false} open={reportCalendarOpen} onOpenChange={setReportCalendarOpen}
+                content={<section className="perf-report-calendar" aria-label="تقویم گزارش‌ها" dir="rtl">
+                  <PerformanceCalendar compact date={selectedDate} days={reportCalendarDays} today={options.today} onSelect={date=>{
+                    setReportCalendarOpen(false)
+                    const report=reports.find(item=>item.work_date===date)
+                    if(report && report.status!=='draft'){
+                      setSelectedDate(date)
+                      void view(report)
+                    } else goToWorkDate(date)
+                  }}/>
+                  <ul className="perf-report-calendar-legend" aria-label="راهنمای وضعیت‌ها">
+                    {calendarLegend.map(([status,label])=><li key={status} data-status={status}>
+                      <span className="perf-calendar-dot" aria-hidden />{label}
+                    </li>)}
+                  </ul>
+                </section>}>
+                <Button icon={<CalendarOutlined/>} aria-expanded={reportCalendarOpen}
+                  aria-label={`تقویم گزارش‌ها، ${monthFormat.format(localDate(monthStart))}`}>
+                  <span aria-live="polite">{monthFormat.format(localDate(monthStart))}</span>
+                </Button>
+              </Popover>
               <Button size="small" type="text" icon={<LeftOutlined/>} aria-label="ماه بعد" onClick={()=>moveReportMonth(1)}/>
-            </Space>
-          </div>
-          <PerformanceCalendar compact date={selectedDate} days={reportCalendarDays} today={options.today} onSelect={date=>{
-            const report=reports.find(item=>item.work_date===date)
-            if(report && report.status!=='draft'){
-              setSelectedDate(date)
-              void view(report)
-            } else goToWorkDate(date)
-          }}/>
-          <ul className="perf-report-calendar-legend" aria-label="راهنمای وضعیت‌ها">
-            {calendarLegend.map(([status,label])=><li key={status} data-status={status}>
-              <span className="perf-calendar-dot" aria-hidden />{label}
-            </li>)}
-          </ul>
-        </section>
-        <section className="perf-report-panel" aria-labelledby="perf-report-list-title">
-          <div className="perf-report-panel-heading">
-            <FileTextOutlined aria-hidden />
-            <div><h3 id="perf-report-list-title">گزارش‌های ثبت‌شده</h3>
-              <span>خلاصهٔ {monthFormat.format(localDate(monthStart))}</span></div>
+              <Button size="small" type="link" onClick={()=>{setSelectedDate(options.today);setMonthOnly(true)}}>امروز</Button>
+            </div>
+            <div className="perf-report-filters">
+              <Select aria-label="وضعیت گزارش" placeholder="وضعیت گزارش" allowClear value={reportFilter} onChange={setReportFilter}
+                options={Object.entries(reportStatus).filter(([key])=>key!=='draft').map(([value,[label]])=>({value,label}))}/>
+              <Select aria-label="بازه گزارش‌ها" value={monthOnly?'month':'all'} onChange={value=>setMonthOnly(value==='month')}
+                options={[{value:'all',label:'همهٔ ماه‌ها'},{value:'month',label:'ماه انتخاب‌شده'}]}/>
+            </div>
           </div>
           <div className="perf-report-counts" aria-label="خلاصه ماه انتخاب‌شده">
+            <span>خلاصهٔ ماه</span>
             {([
-              ['approved','تأییدشده'],
-              ['submitted','در انتظار بررسی'],
-              ['missing','ارسال‌نشده'],
-            ] as const).map(([status,label])=><div key={status} data-status={status}>
-              <span>{label}</span>
-              <strong>{loading?'—':fa(reportCalendarDays.filter(day=>day.status===status).length)}</strong>
-            </div>)}
-          </div>
-          <div className="perf-report-filters">
-            <Select aria-label="وضعیت گزارش" placeholder="وضعیت گزارش" allowClear value={reportFilter} onChange={setReportFilter}
-              options={Object.entries(reportStatus).filter(([key])=>key!=='draft').map(([value,[label]])=>({value,label}))}/>
-            <Select aria-label="بازه گزارش‌ها" value={monthOnly?'month':'all'} onChange={value=>setMonthOnly(value==='month')}
-              options={[{value:'all',label:'همهٔ ماه‌ها'},{value:'month',label:'ماه انتخاب‌شده'}]}/>
+              ['approved','تأییدشده'],['submitted','در انتظار بررسی'],['missing','ارسال‌نشده'],
+            ] as const).map(([status,label])=><span className="perf-report-count" key={status} data-status={status}>
+              {label}<strong>{loading?'—':fa(reportCalendarDays.filter(day=>day.status===status).length)}</strong>
+            </span>)}
           </div>
           {reportsTable(ownReports)}
-        </section>
         </div>},
         {key:'periodic',label:'ارزیابی‌های من',children:<EmployeeEvaluationPanel/>},
         {key:'improvement',label:'برنامه بهبود من',children:<EmployeeEvaluationPanel improvement/>},

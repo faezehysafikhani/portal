@@ -66,10 +66,10 @@ export function PerformanceCalendar({ date, days, today, onSelect, compact = fal
   </div>
 }
 
-type Metric = { label: string; value: ReactNode; icon: ReactNode; active?: boolean; action?: () => void }
-export function PerformanceMetrics({ items }: { items: Metric[] }) {
-  return <div className="perf-metrics">{items.map(({ label, value, icon, action, active }) => {
-    const content = <><span className="perf-metric-icon" aria-hidden>{icon}</span><span className="perf-metric-copy">
+type Metric = { label: string; value: ReactNode; icon?: ReactNode; active?: boolean; action?: () => void }
+export function PerformanceMetrics({ items, columns }: { items: Metric[]; columns?: 5 }) {
+  return <div className="perf-metrics" data-columns={columns}>{items.map(({ label, value, icon, action, active }) => {
+    const content = <>{icon&&<span className="perf-metric-icon" aria-hidden>{icon}</span>}<span className="perf-metric-copy">
       <span>{label}</span><strong>{value}</strong>
     </span></>
     return action ? <button className="perf-metric" type="button" aria-pressed={Boolean(active)} onClick={action} key={label}>{content}</button>
