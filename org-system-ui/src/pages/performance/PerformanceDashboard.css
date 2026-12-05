@@ -1,0 +1,133 @@
+.perf-dashboard { min-width: 0; color: #252139; }
+.perf-stack { display: grid; gap: 12px; min-width: 0; }
+.perf-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.perf-bar-between { justify-content: space-between; }
+.perf-bar > * { max-width: 100%; }
+.perf-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 8px; }
+.perf-metric {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px;
+  background: #fff; color: #27203d; border: 1px solid #ebe5ef; border-radius: 11px;
+  box-shadow: 0 2px 6px #35153108; text-align: start;
+}
+button.perf-metric { cursor: pointer; font: inherit; }
+button.perf-metric:hover, .perf-metric[aria-pressed="true"] { border-color: #b565a2; background: #fbf4fa; }
+.perf-metric-icon {
+  flex: 0 0 29px; display: grid; place-items: center; height: 29px; border-radius: 8px;
+  background: #f3e8f1; color: #8b1a6b; font-size: 15px;
+}
+.perf-metric:nth-child(3n+2) .perf-metric-icon { background: #eaf0f9; color: #334e79; }
+.perf-metric:nth-child(3n) .perf-metric-icon { background: #ecf3ee; color: #35614b; }
+.perf-metric-copy { display: grid; gap: 2px; min-width: 0; }
+.perf-metric-copy > span { color: #5e536a; font-size: 11px; }
+.perf-metric-copy > strong { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.perf-metric .ant-tag { margin: 0; white-space: normal; }
+.perf-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.perf-weekday { text-align: center; font-size: 11px; color: #584f65; overflow-wrap: anywhere; }
+.perf-day { display: grid; gap: 2px; text-align: start; align-content: start; min-width: 0; min-height: 48px;
+  padding: 4px; border: 1px solid #ebe5ef; border-radius: 7px; background: #fff; color: #27203d; cursor: pointer; font: inherit; }
+.perf-day:hover, .perf-day[aria-pressed="true"] { border-color: #9c3b82; background: #faf1f8; }
+.perf-day[aria-current="date"] > b { color: #8b1a6b; }
+.perf-work-status { display: inline-grid; gap: 1px; max-width: 100%; width: fit-content; padding: 2px 5px;
+  border-radius: 5px; background: #f0edf2; color: #55465b; font-size: 11px; overflow-wrap: anywhere; }
+.perf-work-status[data-status="submitted"] { background: #e8effb; color: #254b83; }
+.perf-work-status[data-status="approved"] { background: #e8f4ec; color: #255b42; }
+.perf-work-status[data-status="returned"] { background: #f9eedc; color: #7c4b15; }
+.perf-work-status[data-status="missing"] { background: #f9eaf0; color: #8b2b50; }
+.perf-work-status[data-status="none"], .perf-work-status[data-status="future"] { background: #f2f1f5; color: #62586c; }
+.perf-table .ant-table-cell { overflow-wrap: anywhere; }
+.perf-table .ant-table-thead > tr > th { background: #f6f4f8; color: #342a44; }
+.perf-table .ant-btn-link { white-space: normal; height: auto; padding-inline: 0; text-align: start; }
+.perf-empty { display: grid; justify-items: center; gap: 6px; padding: 12px; color: #554b62; text-align: center; }
+.perf-empty > .anticon { color: #8b1a6b; font-size: 23px; }
+.perf-chart { height: 210px; min-width: 0; direction: ltr; }
+
+.perf-personal-summary .perf-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.perf-personal-summary .perf-metric {
+  padding: 8px 10px; background: linear-gradient(130deg, #fff, #faf7fc);
+  border-color: #e9e1eb; box-shadow: 0 2px 6px #3515310a;
+}
+.perf-personal-summary .perf-metric-icon { flex-basis: 30px; height: 30px; }
+.perf-personal-summary .perf-metric-copy { gap: 0; }
+.perf-personal-summary .perf-metric-copy > strong { line-height: 1.5; }
+.perf-personal-totals { color: #63576d; font-size: 12px; }
+.perf-date-field { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: #53415e; font-size: 12px; }
+
+.perf-report-calendar {
+  box-sizing: border-box; width: min(100%, 560px); padding: 12px;
+  background: #fcfafd; border: 1px solid #e8dfec; border-radius: 12px; container-type: inline-size;
+}
+.perf-report-calendar-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.perf-report-calendar-title { display: flex; align-items: center; gap: 9px; }
+.perf-report-calendar-title > .anticon, .perf-activity-title > .anticon {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: #8b1a6b; background: #f3e8f1;
+}
+.perf-report-calendar-title h3 { margin: 0; color: #30243c; font-size: 13px; }
+.perf-report-calendar-title div > span { color: #65566d; font-size: 12px; }
+.perf-calendar-compact { gap: 4px; }
+.perf-calendar-compact .perf-weekday { padding-block: 4px; }
+.perf-weekday-short { display: none; }
+.perf-calendar-compact .perf-day {
+  min-height: 36px; align-content: center; justify-items: center; gap: 2px; padding: 3px;
+  text-align: center; font-size: 12px;
+}
+.perf-calendar-compact .perf-day:focus-visible { outline: 2px solid #8b1a6b; outline-offset: 1px; }
+.perf-calendar-compact .perf-day[aria-current="date"] { border-color: #9c3b82; }
+.perf-calendar-compact .perf-day:disabled { background: #f4f1f5; color: #766b7d; border-color: transparent; cursor: default; }
+.perf-calendar-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--perf-day-color, transparent); }
+.perf-report-calendar [data-status="approved"] { --perf-day-color: #2d7754; }
+.perf-report-calendar [data-status="submitted"] { --perf-day-color: #3668ad; }
+.perf-report-calendar [data-status="returned"] { --perf-day-color: #ac620d; }
+.perf-report-calendar [data-status="missing"] { --perf-day-color: #bb305b; }
+.perf-report-calendar [data-status="draft"] { --perf-day-color: #7d388e; }
+.perf-report-calendar [data-status="pending"] { --perf-day-color: #237b80; }
+.perf-report-calendar [data-status="none"] { --perf-day-color: #786e80; }
+.perf-report-calendar-legend {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 10px 0 0;
+  padding: 9px 0 0; border-top: 1px solid #e8dfec; color: #55485d; font-size: 11px;
+}
+.perf-report-calendar-legend li { display: flex; align-items: center; gap: 5px; }
+
+.perf-activity-title { display: flex; align-items: center; gap: 9px; }
+.perf-activity-modal .ant-modal-body {
+  max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 2px;
+}
+.perf-activity-modal .ant-modal-footer { border-top: 1px solid #eee6ef; padding-top: 10px; }
+.perf-activity-form .ant-form-item { margin-bottom: 11px; }
+.perf-activity-form .ant-form-item-label { padding-bottom: 3px; }
+.perf-activity-time {
+  border: 1px solid #ebe2ed; border-radius: 10px; background: #fcf9fd;
+  padding: 8px 10px; margin-bottom: 12px;
+}
+.perf-activity-time-fields { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 84px)); gap: 8px; }
+.perf-activity-time-fields > :only-child { grid-column: 1 / -1; }
+.perf-activity-time-fields .ant-form-item { margin-bottom: 0; }
+.perf-activity-time-fields .ant-input-number { width: 100%; }
+.perf-activity-time-fields + .ant-space { margin-top: 8px; }
+.perf-remove-interval { margin-top: 25px; }
+.perf-attachment-controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 9px;
+  border: 1px dashed #d9c8dc; border-radius: 8px; color: #65566d; font-size: 12px;
+}
+.perf-activity-attachments input[hidden] { display: none; }
+.perf-attachment-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.perf-attachment-list .ant-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+@container (max-width: 330px) {
+  .perf-calendar-compact .perf-weekday-full {
+    position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .perf-calendar-compact .perf-weekday-short { display: inline; }
+}
+@media (max-width: 520px) {
+  .perf-personal-summary .perf-metrics { gap: 4px; }
+  .perf-personal-summary .perf-metric { padding: 6px 4px; gap: 4px; }
+  .perf-personal-summary .perf-metric-icon { display: none; }
+  .perf-calendar-compact .perf-weekday { line-height: 1.2; }
+  .perf-activity-time-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .perf-activity-time-fields > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .perf-dashboard .perf-table .ant-table-thead { display: none; }
+  .perf-dashboard .perf-table .ant-table-tbody > tr:not(.ant-table-placeholder) { display: grid; padding: 5px 8px; border-bottom: 1px solid #ebe5ef; }
+  .perf-dashboard .perf-table .ant-table-tbody > tr:not(.ant-table-placeholder) > td { display: flex; gap: 8px; border: 0; align-items: start; }
+  .perf-dashboard .perf-table td[data-label]::before { content: attr(data-label); flex: 0 0 7em; color: #655870; }
+}
