@@ -6,6 +6,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import PersianDatePicker from '../../components/PersianDatePicker'
 import { apiFetch } from '../../utils/api'
 import { dateToJalali, formatJalaliDate, jalaliToDate } from '../../utils/jalali'
+import { PerformanceFilePicker } from './PerformanceDashboardParts'
 
 const API='http://localhost:5043/api/v1/performance/assignments'
 const phases: Record<string,[string,string]> = {new:['جدید','default'],active:['در حال انجام','blue'],blocked:['متوقف‌شده','red'],
@@ -68,15 +69,16 @@ const encodeFiles=(files:File[])=>Promise.all(files.map(file=>new Promise<{name:
   reader.onload=()=>resolve({name:file.name,content:String(reader.result).split(',')[1]})
   reader.readAsDataURL(file)
 })))
-function FileInput({onChange}:{onChange:(files:File[])=>void}) {
-  return <Form.Item label="پیوست‌ها" extra="تا ۵ فایل PDF، PNG، JPEG یا TXT، هر فایل حداکثر ۱ مگابایت">
-    <input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt" onChange={event=>{
-      const files=Array.from(event.target.files??[])
-      if(files.length>5||files.some(file=>!file.size||file.size>1048576)){
-        message.error('تعداد یا حجم فایل‌ها بیش از حد مجاز است');event.target.value='';onChange([]);return
+function FileInput({files,onChange}:{files:File[];onChange:(files:File[])=>void}) {
+  return <Form.Item label="پیوست‌ها">
+    <PerformanceFilePicker accept=".pdf,.png,.jpg,.jpeg,.txt" hint="تا ۵ فایل PDF، PNG، JPEG یا TXT، هر فایل حداکثر ۱ مگابایت" onPick={picked=>{
+      if(picked.length>5||picked.some(file=>!file.size||file.size>1048576)){
+        message.error('تعداد یا حجم فایل‌ها بیش از حد مجاز است');onChange([]);return
       }
-      onChange(files)
+      onChange(picked)
     }}/>
+    {!!files.length&&<div className="perf-attachment-list">{files.map((file,i)=>
+      <Tag key={i} closable onClose={()=>onChange(files.filter((_,index)=>index!==i))}>{file.name}</Tag>)}</div>}
   </Form.Item>
 }
 function changeValue(key:string,value:unknown) {
@@ -253,16 +255,16 @@ export default function TaskAssignmentsPanel({manager=false}:{manager?:boolean})
       onCancel={()=>{if(!busy)setEditing(undefined)}} onOk={()=>form.submit()} okText="ذخیره وظیفه" cancelText="انصراف" confirmLoading={busy}>
       <Form form={form} layout="vertical" onFinish={save}>
         <Form.Item name="title" label="عنوان وظیفه" rules={[{required:true,whitespace:true}]}><Input maxLength={200}/></Form.Item>
-        <Form.Item name="description" label="شرح وظیفه" rules={[{required:true,whitespace:true}]}><Input.TextArea rows={3} maxLength={8000}/></Form.Item>
-        <Row gutter={12}>
+        <Form.Item name="description" label="شرح وظیفه" rules={[{required:true,whitespace:true}]}><Input.TextArea autoSize={{minRows:2,maxRows:6}} maxLength={8000}/></Form.Item>
+        <div className="perf-form-group"><Row gutter={12}>
           <Col xs={24} md={12}><Form.Item name="employeeId" label="مسئول انجام" rules={[{required:true}]}>
             <Select showSearch optionFilterProp="label" disabled={!!editing?.existing}
               options={options.employees.map(e=>({value:e.id,label:[e.name,e.position].filter(Boolean).join(' — ')}))}/>
           </Form.Item></Col>
           <Col xs={12} md={6}><Form.Item name="due" label="مهلت انجام" rules={[{required:true}]}><PersianDatePicker/></Form.Item></Col>
           <Col xs={12} md={6}><Form.Item name="priority" label="اولویت" rules={[{required:true}]}><Select options={priorityOptions}/></Form.Item></Col>
-        </Row>
-        <Collapse items={[{key:'advanced',label:'جزئیات تکمیلی',forceRender:true,children:<>
+        </Row></div>
+        <Collapse size="small" items={[{key:'advanced',label:'جزئیات تکمیلی',forceRender:true,children:<>
           <Row gutter={12}>
           <Col xs={24} md={12}><Form.Item name="projectId" label="پروژه مرتبط">
             <Select allowClear showSearch optionFilterProp="label" options={[
@@ -276,7 +278,7 @@ export default function TaskAssignmentsPanel({manager=false}:{manager?:boolean})
           </Row>
         <Form.Item name="outcome" label="خروجی مورد انتظار"><Input.TextArea maxLength={4000}/></Form.Item>
         <Form.Item name="notes" label="توضیحات تکمیلی"><Input.TextArea maxLength={4000}/></Form.Item>
-        {editing&&<FileInput key={editing.id} onChange={setFiles}/>}
+        {editing&&<FileInput key={editing.id} files={files} onChange={setFiles}/>}
         </>}]}/>
       </Form>
     </Modal>
@@ -364,7 +366,7 @@ export default function TaskAssignmentsPanel({manager=false}:{manager?:boolean})
           rules={submitNote?[{required:true,whitespace:true}]:[]}>
           <Input.TextArea rows={3} maxLength={4000}/>
         </Form.Item>
-        {action==='submit'&&<FileInput onChange={setFiles}/>}
+        {action==='submit'&&<FileInput files={files} onChange={setFiles}/>}
       </Form>
     </Modal>
   </div>

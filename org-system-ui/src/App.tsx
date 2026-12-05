@@ -1,5 +1,9 @@
 import { Component, lazy, Suspense, type ComponentType, type ErrorInfo, type ReactNode } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { ConfigProvider } from 'antd'
+import './pages/performance/PerformanceDashboard.css'
+
+const performanceModal = { className: 'perf-dialog', centered: true }
 
 const lazyWithRecovery = <T extends { default: ComponentType }>(name: string, loader: () => Promise<T>) => lazy(async () => {
   const recoveryKey = `portal:lazy-recovery:${name}`
@@ -127,19 +131,21 @@ function App() {
           <Route path="/ptms/issues" element={<IssuesPage />} />
           <Route path="/ptms/changes" element={<ChangesPage />} />
           <Route path="/ptms/documents" element={<PTMSDocumentsPage />} />
-          <Route path="/performance/me" element={<DailyPerformancePage />} />
-          <Route path="/performance/dashboard" element={<PerformanceRedirect to="/performance/me" />} />
-          <Route path="/performance/activity" element={<PerformanceRedirect to="/performance/me" />} />
-          <Route path="/performance/tasks" element={<DailyPerformancePage />} />
-          <Route path="/performance/assignments" element={<ManagerTaskAssignmentsPage />} />
-          <Route path="/performance/reports" element={<DailyPerformancePage />} />
-          <Route path="/performance/history" element={<PerformanceRedirect to="/performance/reports" />} />
-          <Route path="/performance/review" element={<DailyPerformancePage />} />
-          <Route path="/performance/team" element={<PerformanceInsightsPage />} />
-          <Route path="/performance/evaluations" element={<PeriodicEvaluationPage />} />
-          <Route path="/performance/management-reports" element={<OrganizationEvaluationReportsPage />} />
-          <Route path="/performance/settings" element={<ReportingSettingsPage />} />
-          <Route path="/performance/*" element={<Navigate to="/performance/me" replace />} />
+          <Route element={<ConfigProvider modal={performanceModal}><div className="perf-workspace" dir="rtl"><Outlet /></div></ConfigProvider>}>
+            <Route path="/performance/me" element={<DailyPerformancePage />} />
+            <Route path="/performance/dashboard" element={<PerformanceRedirect to="/performance/me" />} />
+            <Route path="/performance/activity" element={<PerformanceRedirect to="/performance/me" />} />
+            <Route path="/performance/tasks" element={<DailyPerformancePage />} />
+            <Route path="/performance/assignments" element={<ManagerTaskAssignmentsPage />} />
+            <Route path="/performance/reports" element={<DailyPerformancePage />} />
+            <Route path="/performance/history" element={<PerformanceRedirect to="/performance/reports" />} />
+            <Route path="/performance/review" element={<DailyPerformancePage />} />
+            <Route path="/performance/team" element={<PerformanceInsightsPage />} />
+            <Route path="/performance/evaluations" element={<PeriodicEvaluationPage />} />
+            <Route path="/performance/management-reports" element={<OrganizationEvaluationReportsPage />} />
+            <Route path="/performance/settings" element={<ReportingSettingsPage />} />
+            <Route path="/performance/*" element={<Navigate to="/performance/me" replace />} />
+          </Route>
           <Route path="/letters" element={<LettersPage />} />
           <Route path="/letters/new" element={<LettersPage />} />
           <Route path="/letters/registry" element={<LettersPage />} />

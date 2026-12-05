@@ -3,6 +3,7 @@ import { Alert, Button, Card, Checkbox, Descriptions, Form, Input, InputNumber, 
 import PersianDatePicker from '../../components/PersianDatePicker'
 import { displayDate, download, encodeFiles, err, fa, faScore, feedbackFields, iso, jalali, labels, metrics, request } from './periodic-model'
 import type { Attachment, Detail, Indicator, Plan, PlanInput, Score, SelectedFile } from './periodic-model'
+import { PerformanceFilePicker } from './PerformanceDashboardParts'
 
 const historyLabels:Record<string,string>={create:'ایجاد ارزیابی',save:'ذخیره پیش‌نویس',send:'ارسال برای نهایی‌سازی',approve:'تأیید نهایی',return:'برگشت برای اصلاح',publish:'انتشار نتیجه',
   reopen:'بازگشایی',close:'بستن ارزیابی',comment:'ثبت نظر کارمند',appeal:'ثبت درخواست بازبینی',resolve:'رسیدگی به بازبینی',plan:'تعریف هدف بهبود',
@@ -16,12 +17,12 @@ export function DateField({value,onChange}:{value?:string;onChange?:(value:strin
   return <PersianDatePicker value={jalali(value)} onChange={v=>onChange?.(v?iso(v):'')}/>
 }
 function FilesField({value,onChange,indicator}:{value:SelectedFile[];onChange:(files:SelectedFile[])=>void;indicator?:string}){
-  return <Space direction="vertical">
-    <input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt" aria-label="انتخاب مستندات" onChange={e=>{
-      onChange([...value,...Array.from(e.currentTarget.files??[]).map(file=>({file,indicator}))]);e.currentTarget.value=''
-    }}/>
-    {value.map(({file},i)=><Tag key={i} closable onClose={()=>onChange(value.filter((_,j)=>j!==i))}>{file.name}</Tag>)}
-  </Space>
+  return <div className="perf-score-files">
+    <PerformanceFilePicker label="انتخاب مستندات" accept=".pdf,.png,.jpg,.jpeg,.txt"
+      onPick={picked=>onChange([...value,...picked.map(file=>({file,indicator}))])}/>
+    {!!value.length&&<div className="perf-attachment-list">{value.map(({file},i)=>
+      <Tag key={i} closable onClose={()=>onChange(value.filter((_,j)=>j!==i))}>{file.name}</Tag>)}</div>}
+  </div>
 }
 function Evidence({id,files}:{id:string;files:Attachment[]}){
   return <Space wrap>{files.map(file=><Button key={file.id} type="link" size="small" onClick={()=>void download('/'+id+'/files/'+file.id,file.name).catch(e=>message.error(err(e)))}>{file.name}</Button>)}</Space>
@@ -38,8 +39,12 @@ function ScoreCard({item,value,edit,canAdjust,allowNA,change}:{item:Indicator;va
         {canAdjust&&item.metric&&<Checkbox checked={value.adjust} onChange={e=>change({...value,adjust:e.target.checked,value:e.target.checked?value.value:value.source})}>تعدیل دستی با دلیل</Checkbox>}
         {allowNA&&item.allowNA&&<Checkbox checked={value.na} onChange={e=>change({...value,na:e.target.checked})}>غیرقابل‌اعمال</Checkbox>}
       </Space>:<strong>{value.na?'غیرقابل‌اعمال':fa(value.value)}{value.adjusted?' · تعدیل‌شده':''}</strong>}
-      {edit?<><Input.TextArea aria-label={'دلیل '+item.label} placeholder="دلیل امتیاز یا عدم شمول" value={value.note} maxLength={3000} onChange={e=>change({...value,note:e.target.value})}/>
-        <Input.TextArea aria-label={'نمونه '+item.label} placeholder="نمونه خروجی یا رفتار" value={value.sample} maxLength={4000} onChange={e=>change({...value,sample:e.target.value})}/></>:
+      {edit?<div className="perf-score-notes">
+        <label className="perf-setting-field"><span>دلیل امتیاز یا عدم شمول</span>
+          <Input.TextArea aria-label={'دلیل '+item.label} value={value.note} maxLength={3000} onChange={e=>change({...value,note:e.target.value})}/></label>
+        <label className="perf-setting-field"><span>نمونه خروجی یا رفتار</span>
+          <Input.TextArea aria-label={'نمونه '+item.label} value={value.sample} maxLength={4000} onChange={e=>change({...value,sample:e.target.value})}/></label>
+        </div>:
         <>{value.note&&<span style={{whiteSpace:'pre-wrap'}}>{value.note}</span>}{value.sample&&<span style={{whiteSpace:'pre-wrap'}}>{value.sample}</span>}</>}
     </Space>
   </Card>
@@ -125,13 +130,13 @@ export default function EvaluationDialog({id,close,updated,initialTab}:{id?:stri
                 {key:'template',label:'الگوی ثبت‌شده',children:detail.template},{key:'published',label:'تاریخ انتشار',children:displayDate(detail.published)},
                 {key:'seen',label:'مشاهده کارمند',children:displayDate(detail.seen)},
               ]}/>
-              {indicators.map(item=><div key={item.id}>
+              <div className="perf-score-grid">{indicators.map(item=><div key={item.id} className="perf-score-item">
                 <ScoreCard item={item} value={scores[item.id]??{}} edit={actions.write} canAdjust={detail.canAdjust} allowNA={result.rules.missingMode==='redistribute'}
                   change={value=>setScores(current=>({...current,[item.id]:value}))}/>
                 <Evidence id={detail.id} files={detail.files.filter(f=>f.indicator_key===item.id&&!f.appeal_id&&!f.plan_id)}/>
                 {actions.write&&<FilesField indicator={item.id} value={files.filter(f=>f.indicator===item.id)}
                   onChange={next=>setFiles(current=>[...current.filter(f=>f.indicator!==item.id),...next])}/>}
-              </div>)}
+              </div>)}</div>
             </Space>},
             {key:'metrics',label:'داده‌های پشتیبان',children:<>
               <Descriptions bordered size="small" column={{xs:1,sm:2,lg:3}} items={Object.entries(metrics).map(([key,label])=>({

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Button, Card, Col, Collapse, Descriptions, Form, Input, InputNumber, Modal, Row, Select, Space, Spin, Table, Tabs, Tag, Timeline, TimePicker, message } from 'antd'
-import { AuditOutlined, CalendarOutlined, ClockCircleOutlined, DownloadOutlined, FileTextOutlined, LeftOutlined, PaperClipOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
+import { useCallback, useEffect, useState } from 'react'
+import { Alert, Button, Card, Col, Collapse, Descriptions, Empty, Form, Input, InputNumber, Modal, Row, Select, Space, Spin, Table, Tabs, Tag, Timeline, TimePicker, message } from 'antd'
+import { AuditOutlined, CalendarOutlined, ClockCircleOutlined, DownloadOutlined, FileTextOutlined, LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
 import PersianDatePicker from '../../components/PersianDatePicker'
@@ -9,7 +9,7 @@ import { apiFetch } from '../../utils/api'
 import TaskAssignmentsPanel from './TaskAssignmentsPanel'
 import { ReportsReviewPanel } from './PerformanceInsightsPage'
 import { EmployeeEvaluationPanel, PublishedEvaluationSummary } from './PeriodicEvaluationPage'
-import { PerformanceCalendar, PerformanceMetrics, dayExemptions as exemptions, workMonthDays, type WorkDay } from './PerformanceDashboardParts'
+import { PerformanceCalendar, PerformanceFilePicker, PerformanceMetrics, dayExemptions as exemptions, workMonthDays, type WorkDay } from './PerformanceDashboardParts'
 
 const API = 'http://localhost:5043/api/v1/performance/daily'
 const labels = {
@@ -124,7 +124,6 @@ export default function DailyPerformancePage() {
   const [emptyReason,setEmptyReason] = useState<string>()
   const [editing,setEditing] = useState<{id:string;date:string;reportId?:string;activity?:Activity}>()
   const [files,setFiles] = useState<File[]>([])
-  const attachmentInput = useRef<HTMLInputElement>(null)
   const [removed,setRemoved] = useState<string[]>([])
   const [busy,setBusy] = useState(false)
   const [decision,setDecision] = useState<'approve'|'return'>()
@@ -251,6 +250,7 @@ export default function DailyPerformancePage() {
     finally {setBusy(false)}
   }
   const submit = (date: string) => Modal.confirm({
+    className:'perf-dialog', centered:true,
     title:'ارسال گزارش روزانه',content:`گزارش ${formatJalaliDate(localDate(date))} برای بررسی مدیر ارسال شود؟`,
     okText:'ارسال گزارش',cancelText:'انصراف',onOk:async()=>{
       try {
@@ -330,7 +330,9 @@ export default function DailyPerformancePage() {
     ]}/>
   )
   const reportsTable = (data: Report[]) => (
-    <Table rowKey="id" loading={loading} dataSource={data} scroll={{x:700}} pagination={{pageSize:10}} locale={{emptyText:'گزارشی برای نمایش وجود ندارد'}} columns={[
+    <Table size="small" rowKey="id" loading={loading} dataSource={data} scroll={{x:510}}
+      pagination={{pageSize:10,hideOnSinglePage:true}} locale={{emptyText:<Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
+        description={reportFilter?'گزارشی با این وضعیت پیدا نشد':'گزارشی برای نمایش وجود ندارد'}/>}} columns={[
       ...(isReview ? [{title:'کارمند',dataIndex:'employee_name',render:(value:string)=>value || '—'}] : []),
       {title:'تاریخ',dataIndex:'work_date',render:(value:string)=>formatJalaliDate(localDate(value)),sorter:(a,b)=>a.work_date.localeCompare(b.work_date)},
       {title:'وضعیت گزارش',dataIndex:'status',render:statusTag},
@@ -351,7 +353,7 @@ export default function DailyPerformancePage() {
     const report = reports.find(item=>item.work_date===date)
     const day = stateFor(date)
     if(!day) return report ? [{date,status:report.status}] : []
-    const missing = !loading && day.required && Date.now()>Date.parse(day.deadline) && editable(report?.status) && (!report || report.status==='draft')
+    const missing = !loading && day.required && Date.now()>Date.parse(day.deadline) && (!report || report.status==='draft')
     const status = missing ? 'missing' : report?.status ?? (date>options.today?'future':day.exemption||!day.required?'none':'pending')
     return [{date,status,exemption:day.exemption}]
   })
@@ -429,7 +431,7 @@ export default function DailyPerformancePage() {
         else params.set('tab',tab)
         navigate({search:params.toString()},{replace:true})
       }} items={[
-        {key:'daily',label:'گزارش‌های روزانه',children:<Space direction="vertical" style={{width:'100%'}} size="middle">
+        {key:'daily',label:'گزارش‌های روزانه',children:<div className="perf-report-layout">
         <section className="perf-report-calendar" aria-labelledby="perf-report-calendar-title">
           <div className="perf-report-calendar-header">
             <div className="perf-report-calendar-title">
@@ -456,14 +458,31 @@ export default function DailyPerformancePage() {
             </li>)}
           </ul>
         </section>
-        <Space wrap>
-          <Select placeholder="وضعیت گزارش" allowClear value={reportFilter} onChange={setReportFilter} style={{width:170}}
-            options={Object.entries(reportStatus).filter(([key])=>key!=='draft').map(([value,[label]])=>({value,label}))}/>
-          <Select value={monthOnly?'month':'all'} onChange={value=>setMonthOnly(value==='month')} style={{width:140}}
-            options={[{value:'all',label:'همهٔ ماه‌ها'},{value:'month',label:'ماه انتخاب‌شده'}]}/>
-        </Space>
-        {reportsTable(ownReports)}
-        </Space>},
+        <section className="perf-report-panel" aria-labelledby="perf-report-list-title">
+          <div className="perf-report-panel-heading">
+            <FileTextOutlined aria-hidden />
+            <div><h3 id="perf-report-list-title">گزارش‌های ثبت‌شده</h3>
+              <span>خلاصهٔ {monthFormat.format(localDate(monthStart))}</span></div>
+          </div>
+          <div className="perf-report-counts" aria-label="خلاصه ماه انتخاب‌شده">
+            {([
+              ['approved','تأییدشده'],
+              ['submitted','در انتظار بررسی'],
+              ['missing','ارسال‌نشده'],
+            ] as const).map(([status,label])=><div key={status} data-status={status}>
+              <span>{label}</span>
+              <strong>{loading?'—':fa(reportCalendarDays.filter(day=>day.status===status).length)}</strong>
+            </div>)}
+          </div>
+          <div className="perf-report-filters">
+            <Select aria-label="وضعیت گزارش" placeholder="وضعیت گزارش" allowClear value={reportFilter} onChange={setReportFilter}
+              options={Object.entries(reportStatus).filter(([key])=>key!=='draft').map(([value,[label]])=>({value,label}))}/>
+            <Select aria-label="بازه گزارش‌ها" value={monthOnly?'month':'all'} onChange={value=>setMonthOnly(value==='month')}
+              options={[{value:'all',label:'همهٔ ماه‌ها'},{value:'month',label:'ماه انتخاب‌شده'}]}/>
+          </div>
+          {reportsTable(ownReports)}
+        </section>
+        </div>},
         {key:'periodic',label:'ارزیابی‌های من',children:<EmployeeEvaluationPanel/>},
         {key:'improvement',label:'برنامه بهبود من',children:<EmployeeEvaluationPanel improvement/>},
       ]}/>}
@@ -507,26 +526,20 @@ export default function DailyPerformancePage() {
           </Space>}
         </Form.List>}
         </div>
-        <Form.Item label="پیوست‌ها" className="perf-activity-attachments">
-          <input ref={attachmentInput} hidden type="file" multiple disabled={policy?.files.maxCount===0} accept={policy?.files.mimes.join(',')??'.pdf,.jpg,.jpeg,.png,.txt'} onChange={e=>{
-            const picked = Array.from(e.currentTarget.files??[])
-            if(picked.length){
-              const next = [...files,...picked]
-              const retained = editing?.activity?.performance_daily_attachments.filter(f=>!removed.includes(f.id))??[]
-              const total = next.reduce((n,f)=>n+f.size,retained.reduce((n,f)=>n+f.size_bytes,0))
-              if(next.length+retained.length>(policy?.files.maxCount??5) || total>(policy?.files.totalBytes??5242880)
-                || next.some(f=>!f.size||f.size>(policy?.files.maxBytes??1048576))){
-                message.error('تعداد یا حجم فایل‌ها بیش از حد مجاز است')
-              } else {
-                setFiles(next)
-              }
+        <Form.Item label="پیوست‌ها">
+          <PerformanceFilePicker disabled={policy?.files.maxCount===0} accept={policy?.files.mimes.join(',')??'.pdf,.jpg,.jpeg,.png,.txt'}
+            hint={`حداکثر ${fa(policy?.files.maxCount??5)} فایل، هر فایل ${fa((policy?.files.maxBytes??1048576)/1024)} کیلوبایت`}
+            onPick={picked=>{
+            const next = [...files,...picked]
+            const retained = editing?.activity?.performance_daily_attachments.filter(f=>!removed.includes(f.id))??[]
+            const total = next.reduce((n,f)=>n+f.size,retained.reduce((n,f)=>n+f.size_bytes,0))
+            if(next.length+retained.length>(policy?.files.maxCount??5) || total>(policy?.files.totalBytes??5242880)
+              || next.some(f=>!f.size||f.size>(policy?.files.maxBytes??1048576))){
+              message.error('تعداد یا حجم فایل‌ها بیش از حد مجاز است')
+            } else {
+              setFiles(next)
             }
-            e.currentTarget.value=''
           }}/>
-          <div className="perf-attachment-controls">
-          <Button size="small" icon={<PaperClipOutlined/>} onClick={()=>attachmentInput.current?.click()} disabled={policy?.files.maxCount===0}>انتخاب فایل</Button>
-          <span>حداکثر {fa(policy?.files.maxCount??5)} فایل، هر فایل {fa((policy?.files.maxBytes??1048576)/1024)} کیلوبایت</span>
-          </div>
           {!!files.length&&<div className="perf-attachment-list">
             {files.map((file,i)=><Tag key={i} closable onClose={()=>setFiles(current=>current.filter((_,index)=>index!==i))}>{file.name}</Tag>)}
           </div>}
@@ -560,7 +573,7 @@ export default function DailyPerformancePage() {
         {renderActivities(detail.activities ?? [],detail)}
         {page==='reports' && detail.status==='returned' &&
           <Button type="primary" onClick={()=>goToWorkDate(detail.work_date)}>اصلاح در عملکرد من</Button>}
-        {detail.can_reopen&&<Button onClick={()=>Modal.confirm({title:'بازکردن گزارش برای اصلاح',content:'پس از اصلاح، گزارش را دوباره ارسال کنید.',
+        {detail.can_reopen&&<Button onClick={()=>Modal.confirm({className:'perf-dialog',centered:true,title:'بازکردن گزارش برای اصلاح',content:'پس از اصلاح، گزارش را دوباره ارسال کنید.',
           okText:'بازکردن',cancelText:'انصراف',onOk:async()=>{try{await request(`/reports/${detail.id}/reopen`,'POST');goToWorkDate(detail.work_date);reload()}
             catch(e){message.error(errorText(e));throw e}}})}>بازکردن برای اصلاح</Button>}
         {isReview && detail.can_review && detail.status==='submitted' && <Space wrap>

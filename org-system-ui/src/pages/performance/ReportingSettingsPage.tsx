@@ -55,7 +55,7 @@ async function get<T>(path='',method='GET',request?:unknown):Promise<T>{
   if(!r.ok)throw new Error(page.message||'دریافت یا ذخیره اطلاعات انجام نشد')
   return page
 }
-const field=(label:string,control:ReactNode)=><label style={{display:'flex',flexDirection:'column',gap:6,minWidth:150}}>
+const field=(label:string,control:ReactNode)=><label className="perf-setting-field">
   <span>{label}</span>{control}
 </label>
 function DateInput({value,change}:{value?:string;change:(date:string)=>void}){
@@ -155,10 +155,14 @@ export default function ReportingSettingsPage(){
   const clock=(key:'deadline'|'workStart'|'workEnd')=> <Input type="time" dir="ltr" value={policy?.[key]} onChange={e=>set(key,e.target.value)}/>
   const entryId=()=>crypto.randomUUID()
   const content=policy?[
-    {key:'general',label:'عمومی',children:<Space direction="vertical" size="middle">
-      {Object.entries(boolLabels).map(([key,label])=><Space key={key}><Switch checked={policy[key as BoolKey]} onChange={v=>set(key as BoolKey,v)}/>{label}</Space>)}
-      <Space wrap>{field('مهلت ارسال (تهران)',clock('deadline'))}{field('مهلت ثبت با تأخیر به روز (۰ = بدون سقف)',shortNumber(policy.lateDays,v=>set('lateDays',v),365))}
-        {field('سقف ثبت فعالیت گذشته به روز (۰ = بدون سقف)',shortNumber(policy.pastDays,v=>set('pastDays',v),365))}</Space>
+    {key:'general',label:'عمومی',children:<Space direction="vertical" size="middle" style={{width:'100%'}}>
+      <div className="perf-settings-grid">
+        {Object.entries(boolLabels).map(([key,label])=><div key={key} className="perf-setting-toggle">
+          <span>{label}</span><Switch aria-label={label} checked={policy[key as BoolKey]} onChange={v=>set(key as BoolKey,v)}/>
+        </div>)}
+      </div>
+      <div className="perf-settings-grid">{field('مهلت ارسال (تهران)',clock('deadline'))}{field('مهلت ثبت با تأخیر به روز (۰ = بدون سقف)',shortNumber(policy.lateDays,v=>set('lateDays',v),365))}
+        {field('سقف ثبت فعالیت گذشته به روز (۰ = بدون سقف)',shortNumber(policy.pastDays,v=>set('pastDays',v),365))}</div>
     </Space>},
     {key:'calendar',label:'تقویم و روزهای کاری',children:<Space direction="vertical" size="middle" style={{width:'100%'}}>
       {field('روزهای کاری هفته',<Checkbox.Group options={days} value={policy.workingDays} onChange={v=>set('workingDays',v as number[])}/>)}
@@ -186,7 +190,7 @@ export default function ReportingSettingsPage(){
     {key:'indicators',label:'شاخص‌ها',children:<Space direction="vertical" size="middle" style={{width:'100%'}}>
       <Button onClick={()=>set('indicators',[...policy.indicators,{id:entryId(),label:'',description:'',kind:'qualitative',unit:'',method:'',audienceKind:'position',audience:'',weight:0,active:true,from:effective||serverDay}])}>افزودن شاخص</Button>
       {policy.indicators.map(item=><Card key={item.id} size="small">
-        <Space wrap align="start">
+        <div className="perf-settings-grid">
           {field('عنوان',<Input value={item.label} onChange={e=>editor('indicators',item.id,{label:e.target.value})}/>)}
           {field('شرح شاخص',<Input.TextArea value={item.description} onChange={e=>editor('indicators',item.id,{description:e.target.value})}/>)}
           {field('نوع',<Select value={item.kind} options={template([['quantitative','کمی'],['qualitative','کیفی']])} onChange={kind=>editor('indicators',item.id,{kind})}/>)}
@@ -198,14 +202,14 @@ export default function ReportingSettingsPage(){
           {field('شروع اعتبار',<DateInput value={item.from} change={from=>editor('indicators',item.id,{from})}/>)}
           {field('فعال',<Switch checked={item.active} onChange={active=>editor('indicators',item.id,{active})}/>)}
           <Button danger onClick={()=>set('indicators',policy.indicators.filter(i=>i.id!==item.id))}>حذف از این نسخه</Button>
-        </Space>
+        </div>
       </Card>)}
     </Space>},
     {key:'rules',label:'سیاست امتیازدهی',children:<EvaluationRulesEditor value={policy.evaluation} onChange={value=>set('evaluation',value)}/>},
     {key:'templates',label:'الگوهای شغلی',children:<TemplatesEditor value={policy.evaluation} catalog={policy.indicators} today={effective||serverDay} onChange={value=>set('evaluation',value)}/>},
     {key:'periods',label:'دوره‌های ارزیابی',children:<Space direction="vertical" size="middle" style={{width:'100%'}}>
       <Button onClick={()=>set('periods',[...policy.periods,{id:entryId(),label:'',kind:policy.evaluation.defaultKind,from:effective||serverDay,to:effective||serverDay,status:'draft',finalization:'انتشار پس از بررسی طبق سیاست امتیازدهی'}])}>افزودن دوره</Button>
-      {policy.periods.map(item=><Card key={item.id} size="small"><Space align="start" wrap>
+      {policy.periods.map(item=><Card key={item.id} size="small"><div className="perf-settings-grid">
         {field('عنوان دوره',<Input value={item.label} onChange={e=>editor('periods',item.id,{label:e.target.value})}/>)}
         {field('نوع دوره',<Select value={item.kind} options={periodKinds} onChange={kind=>editor('periods',item.id,{kind})}/>)}
         {field('از',<DateInput value={item.from} change={from=>editor('periods',item.id,{from})}/>)}
@@ -218,7 +222,7 @@ export default function ReportingSettingsPage(){
           onChange={templates=>editor('periods',item.id,{templates})} options={policy.evaluation.templates.map(t=>({value:t.id,label:t.label}))}/>)}
         {field('دلیل بستن یا بازگشایی',<Input.TextArea value={item.changeReason} onChange={e=>editor('periods',item.id,{changeReason:e.target.value})}/>)}
         {item.status==='draft'&&<Button danger onClick={()=>set('periods',policy.periods.filter(p=>p.id!==item.id))}>حذف از این نسخه</Button>}
-      </Space></Card>)}
+      </div></Card>)}
     </Space>},
     {key:'files',label:'فایل‌های پیوست',children:<Space direction="vertical" size="middle">
       <Space wrap>{field('سقف هر فایل (کیلوبایت)',<InputNumber min={1} max={1024} value={policy.files.maxBytes/1024} onChange={v=>set('files',{...policy.files,maxBytes:Math.round((v??1)*1024)})}/>)}
@@ -245,7 +249,7 @@ export default function ReportingSettingsPage(){
       {error&&<Alert type="error" showIcon message={error}/>}
       {!access&&!error&&<Spin/>}
       {access&&!canEdit(access)&&!access.grants&&<Alert type="warning" message="مجوز تنظیمات ارزیابی عملکرد را ندارید."/>}
-      {policy&&effective&&<Space wrap>
+      {policy&&effective&&<Space wrap className="perf-settings-toolbar">
         <span>تاریخ اجرای نسخه</span><DateInput value={effective} change={setEffective}/>
         <Button onClick={()=>void loadDate(effective)} disabled={busy}>بارگذاری نسخهٔ این تاریخ</Button>
         <Button type="primary" loading={busy} onClick={()=>void save()} disabled={effective<serverDay}>ذخیره نسخه</Button>

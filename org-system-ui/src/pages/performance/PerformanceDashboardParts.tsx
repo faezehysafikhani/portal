@@ -1,7 +1,7 @@
-import type { HTMLAttributes, ReactNode } from 'react'
-import type { TableColumnsType } from 'antd'
+import { useRef, type HTMLAttributes, type ReactNode } from 'react'
+import { Button, type TableColumnsType } from 'antd'
+import { PaperClipOutlined } from '@ant-design/icons'
 import { dateToJalali, isLeapJalali, jalaliToDate } from '../../utils/jalali'
-import './PerformanceDashboard.css'
 
 export const faNumber = (value: number) => value.toLocaleString('fa-IR')
 export const compactColumns = <T,>(columns: TableColumnsType<T>, enabled = true): TableColumnsType<T> => enabled
@@ -75,4 +75,23 @@ export function PerformanceMetrics({ items }: { items: Metric[] }) {
     return action ? <button className="perf-metric" type="button" aria-pressed={Boolean(active)} onClick={action} key={label}>{content}</button>
       : <div className="perf-metric" key={label}>{content}</div>
   })}</div>
+}
+
+export function PerformanceFilePicker({ accept, disabled, label = 'انتخاب فایل', hint, onPick }: {
+  accept: string
+  disabled?: boolean
+  label?: string
+  hint?: ReactNode
+  onPick: (files: File[]) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  return <div className="perf-attachment-controls">
+    <input ref={input} hidden type="file" multiple accept={accept} disabled={disabled} onChange={event=>{
+      const files = Array.from(event.currentTarget.files ?? [])
+      event.currentTarget.value = ''
+      if(files.length)onPick(files)
+    }}/>
+    <Button size="small" icon={<PaperClipOutlined/>} onClick={()=>input.current?.click()} disabled={disabled}>{label}</Button>
+    {hint&&<span>{hint}</span>}
+  </div>
 }

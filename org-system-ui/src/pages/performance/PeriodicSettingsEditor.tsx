@@ -6,7 +6,7 @@ import type { Employee, Indicator, Rules, Template } from './periodic-model'
 
 export const periodKinds=[{value:'month',label:'ماهانه'},{value:'quarter',label:'فصلی'},{value:'half',label:'شش‌ماهه'},{value:'year',label:'سالانه'},{value:'custom',label:'دلخواه'}]
 const audiences=[{value:'all',label:'سازمان'},{value:'position',label:'سمت'},{value:'department',label:'واحد'},{value:'group',label:'گروه شغلی'}]
-const text=(label:string,control:ReactNode)=><label style={{display:'flex',minWidth:155,flexDirection:'column',gap:4}}>{label}{control}</label>
+const text=(label:string,control:ReactNode)=><label className="perf-setting-field"><span>{label}</span>{control}</label>
 const toggles={enabled:'ارزیابی دوره‌ای فعال باشد',allowAppeal:'درخواست بازبینی مجاز باشد',requireFinal:'تأیید نهایی پیش از انتشار اجباری باشد',
   qualityNotes:'دلیل و نمونه مستند برای شاخص کیفی الزامی باشد',notifications:'اعلان گردش کار ارسال شود',reminders:'یادآوری دوره و برنامه بهبود ارسال شود'} as const
 const durations={managerDays:'مهلت مدیر پس از پایان دوره (روز)',commentDays:'مهلت اعلام نظر پس از انتشار (روز)',appealDays:'مهلت بازبینی پس از انتشار (روز کاری)'} as const
@@ -16,15 +16,17 @@ const id=()=>crypto.randomUUID()
 export function EvaluationRulesEditor({value,onChange}:{value:Rules;onChange:(value:Rules)=>void}){
   const update=<K extends keyof Rules>(key:K,data:Rules[K])=>onChange({...value,[key]:data})
   return <Space direction="vertical" size="middle" style={{width:'100%'}}>
-    {Object.entries(toggles).map(([key,label])=><Checkbox key={key} checked={value[key as keyof typeof toggles]} onChange={e=>update(key as keyof typeof toggles,e.target.checked)}>{label}</Checkbox>)}
-    <Space wrap>
+    <div className="perf-settings-grid">
+      {Object.entries(toggles).map(([key,label])=><Checkbox className="perf-setting-toggle" key={key} checked={value[key as keyof typeof toggles]} onChange={e=>update(key as keyof typeof toggles,e.target.checked)}>{label}</Checkbox>)}
+    </div>
+    <div className="perf-settings-grid">
       {text('دوره پیش‌فرض',<Select value={value.defaultKind} options={periodKinds} onChange={v=>update('defaultKind',v)}/>)}
       {Object.entries(durations).map(([key,label])=><div key={key}>{text(label,<InputNumber min={key==='managerDays'?0:1} max={key==='appealDays'?30:key==='commentDays'?90:365} precision={0}
         value={value[key as keyof typeof durations]} onChange={n=>{if(n!=null)update(key as keyof typeof durations,n)}}/>)}</div>)}
       {text('سیاست شاخص فاقد داده',<Select value={value.missingMode} onChange={v=>update('missingMode',v)} options={[
         {value:'block',label:'نیازمند تکمیل شاخص'},{value:'redistribute',label:'بازتوزیع وزن شاخص غیرقابل‌اعمال با دلیل'},
       ]}/>)}
-    </Space>
+    </div>
     <Card size="small" title="سطوح عملکرد">
       <Space direction="vertical">
         {value.thresholds.map((item,i)=><Space key={i} wrap>
@@ -41,7 +43,7 @@ type CatalogItem=Pick<Indicator,'id'|'label'|'description'|'kind'|'method'|'unit
 const blankItem=():Indicator=>({id:id(),label:'',description:'',kind:'qualitative',method:'',unit:'امتیاز',weight:0,evidenceRequired:false,allowNA:false})
 function IndicatorEditor({item,update,remove}:{item:Indicator;update:(value:Partial<Indicator>)=>void;remove:()=>void}){
   return <Card size="small" title={item.label||'شاخص جدید'} extra={<Button danger size="small" onClick={remove}>حذف از الگو</Button>}>
-    <Space wrap align="start">
+    <div className="perf-settings-grid">
       {text('عنوان',<Input value={item.label} onChange={e=>update({label:e.target.value})} maxLength={120}/>)}
       {text('نوع شاخص',<Select value={item.kind} options={[{value:'qualitative',label:'کیفی'},{value:'quantitative',label:'کمی'}]}
         onChange={kind=>update({kind,metric:kind==='qualitative'?undefined:item.metric})}/>)}
@@ -53,7 +55,7 @@ function IndicatorEditor({item,update,remove}:{item:Indicator;update:(value:Part
       {item.kind==='quantitative'&&text('منبع خودکار',<Select value={item.metric} onChange={metric=>update({metric})} options={sources} allowClear placeholder="ثبت دستی"/>)}
       <Checkbox checked={item.evidenceRequired} onChange={e=>update({evidenceRequired:e.target.checked})}>مستند الزامی</Checkbox>
       <Checkbox checked={item.allowNA} onChange={e=>update({allowNA:e.target.checked})}>عدم شمول با دلیل</Checkbox>
-    </Space>
+    </div>
   </Card>
 }
 function TemplateEditor({item,catalog,update,duplicate,remove}:{item:Template;catalog:CatalogItem[];update:(value:Partial<Template>)=>void;duplicate:()=>void;remove:()=>void}){
